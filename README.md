@@ -2,7 +2,7 @@
 
 A phased portfolio project for SOFR curve construction, interest rate derivatives pricing, portfolio risk, and hedging analytics.
 
-The solution foundation and date conventions are implemented. Pricing, persistence, and portfolio screens will be delivered in subsequent phases. Existing learning projects remain in the solution. Container execution still requires verification after Docker setup.
+The solution foundation, date conventions, and SOFR curve calibration are implemented. Trade pricing, persistence, and portfolio screens will be delivered in subsequent phases. Existing learning projects remain in the solution. Container execution still requires verification after Docker setup.
 
 ```mermaid
 flowchart LR
@@ -28,4 +28,4 @@ For local development, run `dotnet run --project src/Hedging.Api --urls http://l
 
 For containers, create an untracked `.env` file containing `SQL_SA_PASSWORD=` followed by a strong local password, then run `docker compose up --build`. Open http://localhost:5173. The API is available at http://localhost:5080/api/v1 and its health endpoint at http://localhost:5080/health.
 
-Design decisions and commands are documented in [Phase 1](docs/phase-1.md) and [Phase 2](docs/phase-2.md). The original learning notes are in [LEARNING.md](LEARNING.md).
+Design decisions and commands are documented in [Phase 1](docs/phase-1.md), [Phase 2](docs/phase-2.md), and [Phase 3](docs/phase-3.md). The original learning notes are in [LEARNING.md](LEARNING.md).
