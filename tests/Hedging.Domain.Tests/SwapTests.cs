@@ -14,6 +14,21 @@ public class SwapTests
     private static readonly InterestRateSwap Receiver = new(10_000_000, AsOf, AsOf.AddYears(5), .04, SwapDirection.ReceiveFixed);
 
     [Fact]
+    public void CashflowTraceReconcilesToLegValues()
+    {
+        var curve = new CurveBootstrapper().Build(AsOf, Quotes);
+        var price = new SwapPricer().Price(Receiver, curve);
+        Assert.NotEmpty(price.Cashflows);
+        foreach (var flow in price.Cashflows)
+        {
+            Assert.Equal(Receiver.Notional * flow.Rate * flow.AccrualFactor, flow.Amount, 8);
+            Assert.Equal(flow.Amount * flow.DiscountFactor, flow.PresentValue, 8);
+        }
+        Assert.Equal(price.FixedLegPv, price.Cashflows.Where(flow => flow.Leg == "fixed").Sum(flow => flow.PresentValue), 8);
+        Assert.Equal(price.FloatingLegPv, price.Cashflows.Where(flow => flow.Leg == "floating").Sum(flow => flow.PresentValue), 8);
+        Assert.Equal(price.Npv, price.FixedLegPv - price.FloatingLegPv, 8);
+    }
+    [Fact]
     public void ParSwapHasZeroNpv()
     {
         var curve = new CurveBootstrapper().Build(AsOf, Quotes);

@@ -16,7 +16,7 @@ public sealed class PricingController(CurveService curves) : ControllerBase
         var pricer = new SwapPricer();
         var value = pricer.Price(request.Trade, market.Curve);
         var risk = new RateRiskCalculator().Calculate(market.Curve, market.Snapshot.Inputs, curve => pricer.Price(request.Trade, curve).Npv);
-        return Ok(new { value.Npv, value.ParRate, value.FixedLegPv, value.FloatingLegPv, risk.Dv01, risk.KeyRates });
+        return Ok(new { value.Npv, value.ParRate, value.FixedLegPv, value.FloatingLegPv, value.Cashflows, risk.Dv01, risk.KeyRates });
     }
 
     [HttpPost("capfloor")]
@@ -28,6 +28,6 @@ public sealed class PricingController(CurveService curves) : ControllerBase
         var pricer = new CapFloorPricer();
         var value = pricer.Price(request.Trade, market.Curve, volatility);
         var risk = new RateRiskCalculator().Calculate(market.Curve, market.Snapshot.Inputs, curve => pricer.Price(request.Trade, curve, volatility).Price);
-        return Ok(new { value.Price, value.Vega, risk.Dv01, risk.KeyRates });
+        return Ok(new { value.Price, value.Vega, value.Optionlets, risk.Dv01, risk.KeyRates });
     }
 }

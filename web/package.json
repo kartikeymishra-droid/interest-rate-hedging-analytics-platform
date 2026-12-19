@@ -3,7 +3,33 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview" },
-  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" },
-  "devDependencies": { "@types/react": "19.3.4", "@types/react-dom": "19.3.0", "@vitejs/plugin-react": "6.3.1", "typescript": "7.1.2", "vite": "8.4.4" }
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write src scripts vite.config.ts vitest.config.ts index.html package.json",
+    "format:check": "prettier --check src scripts vite.config.ts vitest.config.ts index.html package.json",
+    "sources:export": "node scripts/export-sources.mjs",
+    "sources:check": "node scripts/export-sources.mjs --check"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "^5.1.2"
+  }
 }

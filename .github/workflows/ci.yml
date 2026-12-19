@@ -27,3 +27,10 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+
+      - run: npm test
+        working-directory: web
+      - run: npm run sources:check
+        working-directory: web
+      - run: npm run format:check
+        working-directory: web

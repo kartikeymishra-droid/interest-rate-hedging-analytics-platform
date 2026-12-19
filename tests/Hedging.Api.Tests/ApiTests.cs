@@ -21,6 +21,27 @@ public sealed class ApiTests(PlatformFixture platform)
     };
 
     [Fact]
+    public async Task PreviewCalibratesDraftWithoutUpdatingTheSavedSnapshot()
+    {
+        var endpoint = $"/api/v1/curves/{SeedMarketDataProvider.SnapshotId}";
+        var before = (await platform.Client.GetFromJsonAsync<CurveView>(endpoint, Json))!;
+        var inputs = before.Inputs.Select(quote => quote with { Rate = quote.Rate + .0025 }).ToArray();
+        var response = await platform.Client.PostAsJsonAsync("/api/v1/curves/preview",
+            new CurveBuildRequest(before.SnapshotId, "Unsaved draft", before.ValuationDate, inputs), Json);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var preview = (await response.Content.ReadFromJsonAsync<CurveView>(Json))!;
+        preview.Revision.Should().Be(0);
+        preview.Points.Should().HaveCount(before.Points.Count);
+        preview.Pillars[0].Quote.Should().BeApproximately(before.Pillars[0].Quote + .0025, 1e-12);
+        preview.Points[0].ZeroRate.Should().NotBe(before.Points[0].ZeroRate);
+        var after = (await platform.Client.GetFromJsonAsync<CurveView>(endpoint, Json))!;
+        after.Revision.Should().Be(before.Revision);
+        after.Inputs.Should().BeEquivalentTo(before.Inputs);
+        var invalid = await platform.Client.PostAsJsonAsync("/api/v1/curves/preview",
+            new CurveBuildRequest(null, "Invalid draft", before.ValuationDate, []), Json);
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+    [Fact]
     public async Task HedgeRecommendationsReduceBucketRisk()
     {
         var response = await platform.Client.PostAsJsonAsync($"/api/v1/portfolios/{SeedMarketDataProvider.PortfolioId}/hedge",

@@ -12,6 +12,26 @@ public class CapFloorTests
     [new(CurveInstrument.Deposit, 1, .043), new(CurveInstrument.OisSwap, 12, .042),
      new(CurveInstrument.OisSwap, 60, .04), new(CurveInstrument.OisSwap, 120, .041)];
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OptionletTraceReconcilesAndUsesTheActualModelInputs(bool isCap)
+    {
+        var curve = new CurveBootstrapper().Build(AsOf, Quotes);
+        var trade = new CapFloor(1_000_000, AsOf.AddMonths(3), AsOf.AddYears(5), .04, isCap);
+        var result = new CapFloorPricer().Price(trade, curve, new NormalVolatility(.01));
+        Assert.NotEmpty(result.Optionlets);
+        Assert.Equal(result.Price, result.Optionlets.Sum(optionlet => optionlet.Price), 8);
+        Assert.Equal(result.Vega, result.Optionlets.Sum(optionlet => optionlet.Vega), 8);
+        foreach (var optionlet in result.Optionlets)
+        {
+            var reference = Bachelier.Price(optionlet.ForwardRate, optionlet.Strike,
+                optionlet.NormalVolatility, optionlet.ExpiryYears, trade.Notional,
+                optionlet.AccrualFactor, optionlet.DiscountFactor, isCap);
+            Assert.Equal(reference.Price, optionlet.Price, 8);
+            Assert.Equal(curve.DiscountFactor(optionlet.PaymentDate), optionlet.DiscountFactor);
+        }
+    }
     [Fact]
     public void CapletMatchesIndependentStandardNormalReferenceAtDOne()
     {

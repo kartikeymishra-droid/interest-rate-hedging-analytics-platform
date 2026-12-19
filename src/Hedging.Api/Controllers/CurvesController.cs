@@ -9,6 +9,15 @@ namespace Hedging.Api.Controllers;
 [Route("api/v1/curves")]
 public sealed class CurvesController(CurveService curves) : ControllerBase
 {
+    /// <summary>Calibrates a draft without persisting a snapshot or updating cache entries.</summary>
+    [HttpPost("preview")]
+    public ActionResult<CurveView> Preview(CurveBuildRequest request)
+    {
+        var curve = new CurveBootstrapper().Build(request.ValuationDate, request.Inputs, request.Interpolation);
+        var snapshot = new MarketDataSnapshot(request.SnapshotId ?? Guid.NewGuid(), request.Name,
+            request.ValuationDate, 0, Array.AsReadOnly(request.Inputs));
+        return Ok(ToView(new BuiltCurve(snapshot, curve)));
+    }
     [HttpPost("build")]
     public async Task<ActionResult<CurveView>> Build(CurveBuildRequest request, CancellationToken cancellationToken)
     {
