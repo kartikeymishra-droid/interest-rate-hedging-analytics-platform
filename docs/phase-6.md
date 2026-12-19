@@ -1,0 +1,13 @@
+# Phase 6: persistence and cache
+
+EF Core 8 SQL Server migrations create Trades, MarketDataSnapshots, CurveInputs, Portfolios, and PortfolioTrades. Foreign keys cascade snapshot inputs and portfolio memberships. Trade checks enforce positive notionals, increasing dates, and nonnegative normal volatilities. Snapshot revisions are optimistic concurrency tokens. Inputs use a composite snapshot/tenor key. Rates and pricing quantities retain double precision to match the numerical domain; displayed money is rounded only by the client.
+
+Seed data contains an illustrative, explicitly dated 2025-01-02 SOFR strip and ten trades in a demonstration portfolio. These are plausible example quotes, not licensed historical observations or a live feed. Initialization applies migrations and inserts only missing demo data. Repeated initialization leaves user changes intact. Production startup does not migrate or seed unless Database:InitializeOnStartup is explicitly enabled; development startup initializes automatically.
+
+Redis keys include snapshot identifier, revision, and interpolation. The TTL is ten minutes. Pricing first reads the current persisted revision, then checks the corresponding cache key. A hit skips calibration. Updates calibrate before saving, use optimistic concurrency, invalidate both interpolation variants for the old revision, and cache the new curve. Revisioned keys also prevent a racing reader from resurrecting a stale curve under the current key. Old revision entries expire even if invalidation is interrupted.
+
+Cache connection failures are logged and treated as misses; SQL remains authoritative. Invalid cached payloads are also treated as misses. Database failures are not replaced with fabricated data. SQL and Redis connection values come from environment/configuration, not committed credentials. The development script creates a random local SQL password in an ignored .env file.
+
+Moq tests verify cache hits never call the bootstrapper, misses cache results, updates advance revisions and invalidate old keys, and invalid calibration cannot overwrite data. Testcontainers verifies SQL migrations, idempotent seeding, trade CRUD and membership cascades, Redis serialization and TTL, and lost-update rejection using real services. Application coverage measured 82.8% lines and 100% branches before adding portfolio orchestration; the final coverage run includes those use cases.
+
+Use `./tools/dev.ps1 -Backend` for a local API with containerized dependencies. Use `dotnet tool restore` then `dotnet ef migrations has-pending-model-changes --project src/Hedging.Infrastructure` to check schema drift. Integration tests require Docker and run with `dotnet test tests/Hedging.Api.Tests -c Release`.

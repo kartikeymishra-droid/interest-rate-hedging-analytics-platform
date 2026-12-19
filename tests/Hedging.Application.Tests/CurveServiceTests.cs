@@ -13,6 +13,32 @@ public class CurveServiceTests
     private static readonly MarketDataSnapshot Snapshot = new(SnapshotId, "Test", AsOf, 1, Quotes);
 
     [Fact]
+    public async Task InvalidSnapshotMetadataDoesNotReachPersistence()
+    {
+        var repository = new Mock<ICurveRepository>(MockBehavior.Strict);
+        var bootstrapper = new Mock<ICurveBootstrapper>(MockBehavior.Strict);
+        var service = new CurveService(repository.Object, new Mock<ICurveCache>(MockBehavior.Strict).Object, bootstrapper.Object);
+        await FluentActions.Awaiting(() => service.BuildAsync(Guid.Empty, "Name", AsOf, Quotes)).Should().ThrowAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => service.BuildAsync(SnapshotId, " ", AsOf, Quotes)).Should().ThrowAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => service.BuildAsync(SnapshotId, new string('x', 201), AsOf, Quotes)).Should().ThrowAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => service.GetAsync(SnapshotId, (InterpolationMethod)99)).Should().ThrowAsync<ArgumentOutOfRangeException>();
+        repository.VerifyNoOtherCalls();
+        bootstrapper.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task InvalidCalibrationCannotOverwriteSnapshot()
+    {
+        var repository = new Mock<ICurveRepository>(MockBehavior.Strict);
+        var bootstrapper = new Mock<ICurveBootstrapper>();
+        bootstrapper.Setup(builder => builder.Build(AsOf, It.IsAny<IEnumerable<CurveQuote>>(), InterpolationMethod.LogLinearDiscount))
+            .Throws(new ArgumentException("Invalid market quotes."));
+        var service = new CurveService(repository.Object, new Mock<ICurveCache>(MockBehavior.Strict).Object, bootstrapper.Object);
+        await FluentActions.Awaiting(() => service.BuildAsync(SnapshotId, "Name", AsOf, Quotes)).Should().ThrowAsync<ArgumentException>();
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task CacheHitSkipsBootstrap()
     {
         var curve = new CurveBootstrapper().Build(AsOf, Quotes);
