@@ -4,15 +4,21 @@ variables:
 cache:
   key: "$CI_COMMIT_REF_SLUG"
   paths: [.nuget/packages/, web/.npm/]
-backend-build:
-  stage: build
+# Keep the .NET 8 runtimes, then install the SDK selected by global.json.
+.backend-sdk:
   image: mcr.microsoft.com/dotnet/sdk:8.0
+  before_script:
+    - curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output /tmp/dotnet-install.sh
+    - bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir /usr/share/dotnet --no-path
+backend-build:
+  extends: .backend-sdk
+  stage: build
   script:
     - dotnet restore HedgingPlatform.sln
     - dotnet build HedgingPlatform.sln -c Release --no-restore
 unit-tests:
+  extends: .backend-sdk
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:8.0
   script:
     - dotnet test HedgingPlatform.sln -c Release --logger trx
   artifacts:

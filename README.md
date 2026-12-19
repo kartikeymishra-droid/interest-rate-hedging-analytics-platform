@@ -37,7 +37,7 @@ The seed portfolio contains ten illustrative swaps, caps, and floors on market q
 
 ## Run the workspace
 
-Prerequisites: .NET SDK 8.0.428, Node.js 24 or later, and Docker Desktop with Linux containers.
+Prerequisites: .NET SDK 10.0.405 (selected by `global.json`), .NET 8 and ASP.NET Core 8 runtimes for local execution, Node.js 24 or later, and Docker Desktop with Linux containers.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1

@@ -1,5 +1,6 @@
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /source
+COPY global.json ./
 COPY src/Hedging.Domain/Hedging.Domain.csproj src/Hedging.Domain/
 COPY src/Hedging.Application/Hedging.Application.csproj src/Hedging.Application/
 COPY src/Hedging.Infrastructure/Hedging.Infrastructure.csproj src/Hedging.Infrastructure/
