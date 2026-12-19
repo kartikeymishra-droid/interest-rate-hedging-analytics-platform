@@ -20,6 +20,7 @@ services:
     depends_on: [api]
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    ports: ["127.0.0.1:1433:1433"]
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env}"
@@ -32,6 +33,7 @@ services:
       start_period: 30s
   redis:
     image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

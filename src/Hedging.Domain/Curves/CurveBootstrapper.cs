@@ -17,7 +17,7 @@ public enum CurveInstrument
 public sealed record CurveQuote(CurveInstrument Instrument, int TenorMonths, double Rate, int ForwardStartMonths = 0);
 
 /// <summary>Sequential calibration in log-discount space, repricing every input under the selected interpolation.</summary>
-public sealed class CurveBootstrapper
+public sealed class CurveBootstrapper : ICurveBootstrapper
 {
     private const int MaxIterations = 200;
     private const double PresentValueTolerance = 1e-13;
