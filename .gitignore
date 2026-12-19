@@ -5,6 +5,13 @@
 
 # dotenv files
 .env
+.env.*
+!.env.example
+dist/
+coverage/
+cypress/screenshots/
+cypress/videos/
+.nuget/
 
 # User-specific files
 *.rsuser

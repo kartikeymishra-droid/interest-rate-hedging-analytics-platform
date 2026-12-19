@@ -1,0 +1,39 @@
+stages: [build, test, integration, e2e, image]
+variables:
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths: [.nuget/packages/, web/.npm/]
+backend-build:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet restore HedgingPlatform.sln
+    - dotnet build HedgingPlatform.sln -c Release --no-restore
+unit-tests:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet test HedgingPlatform.sln -c Release --logger trx
+  artifacts:
+    when: always
+    paths: ['tests/**/TestResults/*.trx']
+frontend-build:
+  stage: build
+  image: node:24-alpine
+  script:
+    - cd web
+    - npm ci --cache .npm --prefer-offline
+    - npm run build
+container-build:
+  stage: image
+  image: docker:27-cli
+  services: [docker:27-dind]
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: '1'
+    DOCKER_CERT_PATH: /certs/client
+  script:
+    - docker build -f src/Hedging.Api/Dockerfile -t hedging-api .
+    - docker build -t hedging-web web
