@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: src/Hedging.Api/Dockerfile
-    ports: ["5080:8080"]
+    ports: ["127.0.0.1:5080:8080"]
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Database: "Server=sqlserver;Database=Hedging;User Id=sa;Password=${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env};TrustServerCertificate=True"
@@ -16,7 +16,7 @@ services:
   web:
     build:
       context: web
-    ports: ["5173:80"]
+    ports: ["127.0.0.1:5173:80"]
     depends_on: [api]
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest

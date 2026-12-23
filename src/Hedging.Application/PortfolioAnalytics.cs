@@ -38,10 +38,10 @@ public sealed partial class PortfolioAnalytics(ITradeRepository repository, Curv
         var portfolio = await repository.GetPortfolioAsync(portfolioId, cancellationToken)
             ?? throw new KeyNotFoundException("Portfolio does not exist.");
         var market = await curves.GetAsync(snapshotId, interpolation, cancellationToken);
-        var trades = new List<Trade>();
-        foreach (var id in portfolio.TradeIds)
-            trades.Add(await repository.GetAsync(id, cancellationToken) ?? throw new KeyNotFoundException("Portfolio membership changed during pricing; reload and retry."));
-        return new(portfolio, market, trades.AsReadOnly());
+        var found = (await repository.GetManyAsync(portfolio.TradeIds, cancellationToken)).ToDictionary(trade => trade.Id);
+        if (found.Count != portfolio.TradeIds.Count)
+            throw new KeyNotFoundException("Portfolio membership changed during pricing; reload and retry.");
+        return new(portfolio, market, portfolio.TradeIds.Select(id => found[id]).ToArray());
     }
 
     /// <summary>Recalibrates each bumped curve once and prices the full portfolio on it.</summary>

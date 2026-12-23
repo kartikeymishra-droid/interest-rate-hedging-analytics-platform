@@ -377,14 +377,10 @@ fieldset:disabled {
 .two-column {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+  gap: 0 20px;
 }
 .two-column > div {
   min-width: 0;
-}
-.two-column > section {
-  height: 100%;
 }
 .curve-workspace {
   grid-template-columns: minmax(340px, 0.9fr) minmax(0, 1.1fr);
@@ -521,8 +517,8 @@ section {
   min-width: 0;
   margin-top: 15px;
 }
-.recharts-cartesian-axis-tick text {
-  fill: var(--muted);
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted) !important;
 }
 .recharts-default-tooltip {
   background: var(--surface-raised) !important;

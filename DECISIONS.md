@@ -20,3 +20,8 @@ Each entry: what I chose, why, and what I considered instead.
 
 ## 003 — Named the console app `Pricing.Sandbox`, not `Pricing.Console`
 **Why:** A namespace ending in `Console` collides with `System.Console`, so `Console.WriteLine` can stop resolving inside that project.
+
+## 004 — Replaced the prototype projects with layers
+**Decision:** Removed `Pricing.Core`, `Pricing.Sandbox` and their tests. The pricing math now lives in `Hedging.Domain`, with `Hedging.Application`, `Hedging.Infrastructure` and `Hedging.Api` around it.
+**Why:** The rule from 002 still holds: the math has no I/O and dependencies point toward it. The prototype itself was no longer used by anything.
+**Alternatives:** Keeping it for reference (Git history already does that).

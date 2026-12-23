@@ -1,6 +1,6 @@
 # Phase 1: foundation
 
-The platform uses .NET 8, ASP.NET Core, React, and TypeScript. The existing Pricing.Core, Pricing.Sandbox, tests, and learning notes remain available so the initial work is preserved.
+The platform uses .NET 8, ASP.NET Core, React, and TypeScript. The first prototype projects have since been removed; see decision 004 in [DECISIONS.md](../DECISIONS.md).
 
 Dependencies point inward: API uses Application and Infrastructure; Infrastructure uses Application; Application uses Domain. Domain has no package or framework dependencies. Separate test projects mirror those boundaries. The API exposes `/health` and `/api/v1`; business endpoints arrive after the pricing and persistence layers.
 

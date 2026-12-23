@@ -46,7 +46,9 @@ export function Scenarios({
     setError('');
   }
   const label =
-    kind === 'custom' ? 'Custom pillar shocks' : `${kind} / ${shock > 0 ? '+' : ''}${shock} bp`;
+    kind === 'custom'
+      ? 'Custom pillar shocks'
+      : `${kind[0].toUpperCase()}${kind.slice(1)} / ${shock > 0 ? '+' : ''}${shock} bp`;
   async function run() {
     setBusy(true);
     setError('');

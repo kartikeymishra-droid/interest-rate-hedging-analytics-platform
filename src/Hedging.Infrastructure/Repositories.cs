@@ -63,6 +63,10 @@ public sealed class TradeRepository(HedgingDbContext database) : ITradeRepositor
         return row is null ? null : ToTrade(row);
     }
 
+    public async Task<IReadOnlyList<Trade>> GetManyAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
+        (await database.Trades.AsNoTracking().Where(row => ids.Contains(row.Id)).ToListAsync(cancellationToken))
+        .Select(ToTrade).ToArray();
+
     public async Task AddAsync(Trade trade, Guid? portfolioId = null, CancellationToken cancellationToken = default)
     {
         if (portfolioId is not null && !await database.Portfolios.AnyAsync(row => row.Id == portfolioId, cancellationToken))

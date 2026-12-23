@@ -1,51 +1,30 @@
-# SOFR Studio / Interest Rate Hedging Analytics
+# SOFR Studio: Interest Rate Hedging Analytics
 
-**Build a SOFR curve, price a derivatives portfolio, and explain its risk—from market quotes down to individual payments.**
+[![CI](https://github.com/kartikeymishra-droid/interest-rate-hedging-analytics-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/kartikeymishra-droid/interest-rate-hedging-analytics-platform/actions/workflows/ci.yml)
 
-A C#/.NET and React workbench that connects numerical finance with application engineering: swap and option valuation, market-quote sensitivities, scenario repricing, and least-squares hedge sizing. The interface exposes formulas, source code, and payment traces so each result can be inspected rather than treated as a black box.
+A C#/.NET and React workbench that builds a SOFR discount curve from market quotes, prices swaps, caps and floors, measures rate risk, and sizes hedges. Every price can be traced down to its individual payments.
 
-**Stack:** C# · ASP.NET Core · React · TypeScript · EF Core · SQL Server · Redis · Docker · xUnit · Vitest
+![Portfolio overview with the SOFR curve and rate risk by maturity](docs/images/overview.png)
 
-## Engineering highlights
+**Stack:** C# · ASP.NET Core · EF Core · SQL Server · Redis · React · TypeScript · Docker · xUnit · Vitest
 
-- **Numerical domain separated from infrastructure:** SOFR bootstrapping, date conventions, single-curve swap pricing, Bachelier cap/floor pricing, DV01, and pivoted-QR hedge fitting live in a pure C# library.
-- **Consistent market context:** portfolio valuation shares a calibrated curve; scenario and quote-bump calculations rebuild the curve before repricing.
-- **Persistent, revisioned data:** EF Core migrations, SQL constraints, optimistic concurrency, idempotent seeding, and Redis curve keys tied to snapshot revisions.
-- **Explainable experiments:** unsaved curve previews, contract sensitivity sweeps, payment/optionlet traces, custom market shocks, and residual-risk comparisons.
-- **Verification across layers:** 75 backend tests, including real SQL/Redis/HTTP integration tests, and 14 frontend workflow tests. Local production builds and live-stack smoke checks passed; no performance benchmark is claimed.
+## Highlights
 
-## Review the project in five minutes
+- **Pricing library without dependencies.** Curve bootstrapping, date conventions, swap pricing, Bachelier cap/floor pricing and hedge fitting are plain C#, with no database or web code.
+- **Risk by full repricing.** DV01 bumps each market quote, rebuilds the curve and reprices the portfolio.
+- **Hedges by least squares.** A pivoted QR solver sizes par swaps against risk by maturity and rejects instruments that are too similar.
+- **Safe market data updates.** Snapshots carry a revision. Lost updates are refused, and cached curves are keyed by revision, so an old curve is never served for new quotes.
+- **Tested in layers.** 73 backend tests, including API tests on real SQL Server and Redis containers, and 14 frontend workflow tests, all in CI.
 
-1. [Trace swap valuation](src/Hedging.Domain/Pricing/SwapPricer.cs) from accrual periods to discounted leg values.
-2. [Inspect quote-based risk](src/Hedging.Domain/Risk/RateRiskCalculator.cs) and the [hedge solver](src/Hedging.Domain/Risk/HedgeOptimizer.cs).
-3. [Follow caching and concurrency](src/Hedging.Application/CurveService.cs) through the application layer.
-4. [Read HTTP integration tests](tests/Hedging.Api.Tests/ApiTests.cs) and [interactive workflow tests](web/src/workflows.test.tsx).
-5. Start the Docker stack and try the pricing lab, curve preview, and scenario comparison.
+## Run it
 
-```mermaid
-flowchart LR
-    UI[React / TypeScript workspace] --> API[ASP.NET Core API]
-    API --> App[Application services]
-    App --> Domain[Pure C# pricing and risk]
-    App --> Ports[Repository and cache interfaces]
-    Ports --> Infra[EF Core / Redis adapters]
-    Infra --> SQL[(SQL Server)]
-    Infra --> Cache[(Redis)]
-```
-
-The seed portfolio contains ten illustrative swaps, caps, and floors on market quotes dated **2025-01-02**. These are example quotes, not a live market feed. This is a local portfolio project, with explicit model assumptions documented below.
-
-## Run the workspace
-
-Prerequisites: .NET SDK 10.0.405 (selected by `global.json`), .NET 8 and ASP.NET Core 8 runtimes for local execution, Node.js 24 or later, and Docker Desktop with Linux containers.
+You need Docker with Linux containers and PowerShell.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/dev.ps1
 ```
 
-Open [SOFR Studio](http://localhost:5173). The script creates an ignored `.env` containing a generated local SQL password, builds the images, and starts the stack. The API is at http://localhost:5080/api/v1, its health endpoint at http://localhost:5080/health, and development Swagger at http://localhost:5080/swagger.
-
-For development, start the API with `tools/dev.ps1 -Backend` and run `npm.cmd run dev --prefix web` separately. Vite proxies API requests to port 5080. On platforms without PowerShell script restrictions, `npm` works in place of `npm.cmd`.
+Open <http://localhost:5173>. The script creates a random local database password in an ignored `.env` file, builds the images and starts everything. The API is on port 5080, with Swagger at <http://localhost:5080/swagger>.
 
 ## Explore the application
 
@@ -60,31 +39,51 @@ For development, start the API with `tools/dev.ps1 -Backend` and run `npm.cmd ru
 | Hedges | Select par-swap tenors, fit a least-squares hedge, and inspect recommended notionals, risk norm reduction, and residual buckets. |
 | How it works | Read formulas, suggested experiments, a searchable glossary, and numbered C# implementation snapshots. |
 
-The shell supports light/dark themes, mobile navigation, direct page links, loading/error states, and an explanation toggle. Pricing lab inputs survive navigation during the browser session. Trades and saved quote changes persist in SQL. Curve previews, pricing experiments, scenarios, and hedge calculations do not book trades or modify market snapshots.
+![A parallel 25 basis point shock and the resulting portfolio P&L](docs/images/scenario.png)
 
-UI rates are percentages; API rates are decimals. Normal volatility and market shocks are entered in basis points. Money and DV01 are USD and USD per basis point. The model uses a single curve for projection and discounting, unseasoned contracts, no payment lag, and fixed option volatility during rate scenarios.
+Previews, pricing experiments, scenarios and hedges never change saved trades or quotes.
 
-## Validate changes
+## How it is built
 
-```powershell
-dotnet test HedgingPlatform.sln -c Release
-npm.cmd ci --prefix web
-npm.cmd test --prefix web
-npm.cmd run build --prefix web
-npm.cmd run sources:check --prefix web
-npm.cmd run format:check --prefix web
-powershell -ExecutionPolicy Bypass -File tools/smoke.ps1
-powershell -ExecutionPolicy Bypass -File tools/smoke-lab.ps1
+```mermaid
+flowchart LR
+    UI[React / TypeScript workspace] --> API[ASP.NET Core API]
+    API --> App[Application services]
+    App --> Domain[Pure C# pricing and risk]
+    App --> Ports[Repository and cache interfaces]
+    Ports --> Infra[EF Core / Redis adapters]
+    Infra --> SQL[(SQL Server)]
+    Infra --> Cache[(Redis)]
 ```
 
-Docker is required for the SQL/Redis and HTTP integration tests. The smoke scripts require the running Compose stack. Frontend workflow tests run in jsdom, with chart rendering mocked; they verify interactions and request payloads, not visual layout. Browser visual verification remains unavailable in this session because the browser access host is offline.
+| Start with | To see |
+| --- | --- |
+| [CurveBootstrapper.cs](src/Hedging.Domain/Curves/CurveBootstrapper.cs) | How quotes become a discount curve |
+| [SwapPricer.cs](src/Hedging.Domain/Pricing/SwapPricer.cs) | A swap valued from accrual periods to leg values |
+| [RateRiskCalculator.cs](src/Hedging.Domain/Risk/RateRiskCalculator.cs), [HedgeOptimizer.cs](src/Hedging.Domain/Risk/HedgeOptimizer.cs) | Risk by maturity and the hedge solver |
+| [CurveService.cs](src/Hedging.Application/CurveService.cs) | Caching and optimistic concurrency |
+| [ApiTests.cs](tests/Hedging.Api.Tests/ApiTests.cs), [workflows.test.tsx](web/src/workflows.test.tsx) | Tests over HTTP and through the UI |
 
-The last backend run passed **75 tests**; the last frontend workflow run passed **14 tests**. Production builds and the live-stack smoke checks passed locally.
+Notes by topic: [foundation](docs/phase-1.md) · [dates](docs/phase-2.md) · [curves](docs/phase-3.md) · [swaps](docs/phase-4.md) · [caps and floors](docs/phase-5.md) · [persistence](docs/phase-6.md) · [REST API](docs/phase-7.md) · [hedges and scenarios](docs/phase-8.md) · [decisions](DECISIONS.md)
 
-## Read and maintain the implementation
+## Model limits
 
-Frontend components are separated by workspace in `web/src`, with shared types and formatting in `model.ts`. C# domain logic lives in `src/Hedging.Domain`; orchestration, persistence, and HTTP handling live in the application, infrastructure, and API projects. Existing learning projects remain in the solution.
+- The seed portfolio holds ten illustrative trades on example quotes dated 2025-01-02. There is no live market feed.
+- One curve is used for both projection and discounting. Trades have not started yet, and payments have no lag.
+- Option volatility stays fixed when rates are shocked.
+- This is a local project without user accounts, and performance has not been benchmarked.
 
-After backend edits, run `npm.cmd run sources:export --prefix web` to refresh the source snapshots displayed in the UI, then `npm.cmd run format --prefix web`. CI checks their content against the implementation and runs frontend workflows alongside backend tests.
+## Develop and test
 
-Implementation notes: [foundation](docs/phase-1.md), [dates](docs/phase-2.md), [curves](docs/phase-3.md), [swaps](docs/phase-4.md), [caps/floors](docs/phase-5.md), [persistence](docs/phase-6.md), [REST API](docs/phase-7.md), [hedges/scenarios](docs/phase-8.md). Original learning notes are in [LEARNING.md](LEARNING.md).
+Local development needs the .NET SDK selected by `global.json`, the .NET 8 runtimes, Node.js 24 and Docker.
+
+```powershell
+tools/dev.ps1 -Backend                    # API with SQL Server and Redis in Docker
+npm run dev --prefix web                  # frontend with live reload
+
+dotnet test HedgingPlatform.sln -c Release
+npm test --prefix web
+tools/smoke.ps1; tools/smoke-lab.ps1      # checks against the running stack
+```
+
+The "How it works" page shows real C# source. After changing one of those files, run `npm run sources:export --prefix web`; CI fails if the copies are out of date. Frontend tests run in jsdom with chart rendering mocked.
